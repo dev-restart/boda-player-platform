@@ -5,7 +5,7 @@ Boda Android 앱의 홈 편성과 재생 전 배너를 관리하고 서명 APK�
 | 디렉터리 | 역할 |
 | --- | --- |
 | [`api`](api) | SvelteKit Node 서버. 관리자 화면과 앱용 API, 이미지·APK 다운로드를 제공합니다. |
-| [`web`](web) | 정적 Svelte 소개 페이지. 배포 시 `web/dist`만 정적 호스팅에 올립니다. |
+| [`web`](web) | 5개 언어로 앱과 설치 절차를 안내하는 정적 Svelte 페이지입니다. |
 
 ## 로컬 실행
 
@@ -38,6 +38,10 @@ pnpm -r build
 
 광고는 관리자만 설정합니다. **사용**을 선택하면 매 영상 시작 시 등록한 배너를 표시합니다. 배너를 지정하지 않거나 이미지를 불러오지 못하면 내장된 영문 Boda 배너를 사용합니다. **사용 안 함**을 선택하면 Boda 배너를 생략합니다. 기존 원본 광고 연동 설정은 호환을 위해 유지됩니다. **초안 저장**은 앱에 반영되지 않으며 **앱에 게시**를 눌러야 합니다.
 
+**광고 추가**로 최대 12개까지 등록할 수 있습니다. 각 광고는 공통 이미지나 문구가 한 가지 이상 필요합니다. 이미지는 PNG, JPEG 또는 WebP로 4MB까지 지원합니다. 언어별 이미지와 문구를 추가하면 해당 사용자에게 우선 표시하며, 비어 있는 항목에는 공통 값을 사용합니다. 이동 주소는 HTTPS만 허용하고 비워 두면 클릭 동작이 없습니다.
+
+**무작위**는 영상 시작 시 활성 광고 중 하나를 같은 확률로 고릅니다. 연속해서 같은 광고가 나올 수 있습니다. **맨 위**는 첫 활성 광고를 고정합니다. 활성 광고가 없을 때는 기본 배너로 돌아갑니다. 광고가 꺼져 있거나 비활성인 항목의 내용은 게시 설정에서 제외합니다.
+
 Web과 Android 앱은 한국어, 영어, 중국어 간체, 일본어, 스페인어를 지원합니다. Web에서는 상단의 언어 선택을 사용합니다. Android에서는 홈 또는 보관함 오른쪽 위 **설정 → 앱 언어**에서 바꿀 수 있습니다. 편성에 직접 입력한 문구와 원본 작품명은 유지합니다. Web의 설치 안내는 [Android 설치 권한 문서](https://developer.android.com/distribute/marketing-tools/alternative-distribution)와 [Android 고객센터](https://support.google.com/android/answer/9457058?hl=ko)를 참고했습니다.
 
 | 공개 경로 | 용도 |
@@ -47,11 +51,13 @@ Web과 Android 앱은 한국어, 영어, 중국어 간체, 일본어, 스페인�
 | `GET /apk/{id}.apk` | 게시된 서명 APK 파일 |
 | `GET /download` | 현재 배포 APK 다운로드. 운영에서 게시된 APK가 없으면 404를 반환합니다. |
 
-설정 API는 `schemaVersion: 1`을 반환합니다. `home.rankings`에는 순서가 있는 작품 배열이 들어갑니다. `playbackAd.mode`는 기본적으로 `always`이며 `off`이면 Boda 배너를 끕니다. 등록한 배너가 있을 때만 `imagePath`를 내려줍니다. Android 로컬 프로젝트의 `docs/central-api.md`에 상세 계약이 있습니다.
+설정 API는 `schemaVersion: 1`을 반환합니다. `home.rankings`에는 순서가 있는 작품 배열이 들어갑니다. `playbackAd.mode`는 기본적으로 `always`이며 `off`이면 Boda 배너를 끕니다. 기본 배너는 `imagePath`, 활성 광고 목록은 `banners`, 노출 방식은 `selection`으로 전달합니다. Android 로컬 프로젝트의 `docs/central-api.md`에 상세 계약이 있습니다.
 
 ## 운영 배포와 Android 연결
 
-현재 API는 `adapter-node`로 빌드합니다. Vercel에 배포할 때는 API의 어댑터를 `@sveltejs/adapter-vercel`로 바꾸고 Web과 API의 프로젝트 루트를 각각 `web`과 `api`로 설정합니다.
+[보다 다운로드 페이지](https://boda-player.vercel.app/)와 [공개 설정 API](https://boda-player.vercel.app/v1/app-config)는 Vercel 프로젝트 하나에서 서비스합니다. Vercel의 프로젝트 루트는 저장소 루트입니다. `vercel.json`이 `node api/scripts/build-vercel.mjs`를 실행해 정적 Web과 `adapter-vercel`의 서버 출력을 합칩니다. 로컬 API는 기존대로 `adapter-node`를 사용합니다.
+
+운영 환경에는 `MONGODB`, `BODA_MONGODB_DB`, `BODA_ADMIN_LOGIN`, `BODA_ADMIN_PASSWORD_HASH`, `ORIGIN`만 등록합니다. 로컬에는 동일한 값을 저장소 루트의 비공개 `.env`에 보관합니다. 개발용 `api/.env`와 분리하고, `.env`와 인증 파일은 Git에 추가하지 않습니다. 배포 서명 개인 키와 비밀번호는 Android 빌드 PC에서만 사용합니다.
 
 공개 설정 주소를 지정하지 않고 빌드한 APK는 내장 Boda 배너를 사용합니다. 이 경우 서버에서 변경한 홈 편성, 광고 설정, 업데이트 정보를 받을 수 없습니다. 최초 연결 시에는 APK를 같은 키로 다시 서명하고 버전 코드를 높여 직접 설치해야 합니다.
 

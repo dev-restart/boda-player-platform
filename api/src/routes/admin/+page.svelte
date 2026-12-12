@@ -1,13 +1,22 @@
 <script lang="ts">
     import { enhance } from '$app/forms';
     import type { SubmitFunction } from '@sveltejs/kit';
+    import BannerEditor from '$lib/BannerEditor.svelte';
     import WorkFields from '$lib/WorkFields.svelte';
     import type { Draft, Work } from '$lib/config';
     import type { PageProps } from './$types';
 
     let { data, form }: PageProps = $props();
-    const initialDraft = () => structuredClone(data.draft);
+    function initialDraft() {
+        const next = structuredClone(data.draft);
+        next.ad.selection ??= 'random';
+        next.ad.banners ??= [];
+        return next;
+    }
     let draft: Draft = $state(initialDraft());
+    const pool = $derived(draft.ad.banners ?? []);
+    const activeCount = $derived(pool.filter((item) => item.active).length);
+    const homeCount = $derived(draft.home.rankings.length + draft.home.recommendations.length + draft.home.rows.reduce((n, row) => n + row.items.length, 0) + Number(!!draft.home.featured));
     let busy = $state(false);
     const blankWork = (): Work => ({ title: '', sourcePath: '', imagePath: '', description: '', category: '', year: '' });
     const lists = [
@@ -29,7 +38,7 @@
             return async ({ result, update }) => {
                 try {
                     await update();
-                    if (resetDraft && result.type === 'success') draft = structuredClone(data.draft);
+                    if (resetDraft && result.type === 'success') draft = initialDraft();
                 } finally { busy = false; }
             };
         };
@@ -39,20 +48,26 @@
 <svelte:head><title>Boda 운영</title></svelte:head>
 
 <header class="top">
-    <div class="brand"><span class="brand-mark" aria-hidden="true">B</span> Boda 운영</div>
+    <div class="brand"><img src="/boda-tv.webp" width="36" height="36" alt="" /> Boda 운영</div>
     <form method="POST" action="?/logout"><button>로그아웃</button></form>
 </header>
 
 <main class="shell">
     <header class="heading">
-        <div><h1>앱 편성</h1><p class="muted">최근 게시 {publishedLabel}</p></div>
-        <nav aria-label="편성 항목"><a href="#home">홈 편성</a><a href="#ad">광고</a><a href="#release">APK</a></nav>
+        <div><h1>앱 편성</h1><p class="muted">{data.publishedAt ? "최근 게시 " : ""}{publishedLabel}</p></div>
+        <a href="/v1/app-config" target="_blank" rel="noreferrer">게시된 설정 보기 ↗</a>
     </header>
+
+    <nav aria-label="편성 항목">
+        <a href="#home">홈 편성 <b>{homeCount ? homeCount+'개' : '자동'}</b></a>
+        <a href="#ad">재생 광고 <b>{draft.ad.mode === 'off' ? '꺼짐' : activeCount ? activeCount+'개' : '기본'}</b></a>
+        <a href="#release">APK <b>{data.releases.find((item) => item.id === draft.releaseId)?.versionName ?? '미선택'}</b></a>
+    </nav>
 
     {#if form?.message}<p class="feedback" role="status">{form.message}</p>{/if}
 
     <form class="panel media" method="POST" action="?/image" enctype="multipart/form-data" use:enhance={submit(false)}>
-        <div><h2>이미지 등록</h2><p class="muted">등록한 이미지는 포스터와 광고 배너에서 선택할 수 있습니다.</p></div>
+        <div><h2>이미지 등록</h2><p class="muted">포스터·광고 공용 · PNG, JPG, WebP · 최대 4MB</p></div>
         <label>이미지 파일 <input type="file" name="image" accept="image/png,image/jpeg,image/webp" required /></label>
         <button disabled={busy}>이미지 등록</button>
     </form>
@@ -63,6 +78,7 @@
 
         <section id="home" class="panel stack">
             <h2>홈 편성</h2>
+            <p class="muted">대표 영상 → 이어보기 → 북마크 → 인기 순위 → 추천 → 추가 섹션 순으로 나옵니다. 편성을 모두 비우면 앱에서 온라인 목록을 불러옵니다.</p>
             <div class="subheading">
                 <h3>대표 영상</h3>
                 <button type="button" onclick={() => draft.home.featured = draft.home.featured ? null : blankWork()}>
@@ -146,7 +162,7 @@
                         {/if}
                     </select>
                 </label>
-                <label>배너 이미지
+                <label>기본 배너 이미지
                     <select bind:value={draft.ad.imagePath} disabled={draft.ad.mode === 'off'}>
                         <option value="">Boda 기본 배너</option>
                         {#if draft.ad.imagePath && !data.images.some((image) => image.path === draft.ad.imagePath)}
@@ -159,9 +175,32 @@
             {#if draft.ad.mode === 'off'}
                 <p class="muted">Boda 광고를 표시하지 않습니다. 원본 플레이어의 광고는 그대로 재생됩니다.</p>
             {:else}
-                <p class="muted">선택한 배너를 불러올 수 없으면 앱에 내장된 Boda 기본 배너를 표시합니다.</p>
+                <p class="muted">활성 광고가 없으면 기본 배너를 표시합니다. 이미지를 받지 못하면 내장 Boda 배너로 대체합니다.</p>
                 <img class="ad-preview" src={draft.ad.imagePath || '/boda-banner.webp'} alt="재생 전 배너 미리보기" />
             {/if}
+            <div class="subheading divider">
+                <h3>광고 목록 · 활성 {activeCount} / {pool.length}</h3>
+                <button type="button" disabled={pool.length >= 12} onclick={() => pool.push({ active: true, imagePath: '', caption: '', linkUrl: '', translations: {} })}>광고 추가</button>
+            </div>
+            <label>광고 선택 방식
+                <select bind:value={draft.ad.selection}>
+                    <option value="random">재생할 때마다 활성 광고 중 무작위로 한 개 표시</option>
+                    <option value="first">맨 위의 활성 광고 한 개만 표시</option>
+                </select>
+            </label>
+            {#each pool as banner, index (banner)}
+                <div class="entry stack">
+                    <div class="subheading">
+                        <label class="active"><input type="checkbox" bind:checked={banner.active} /> {index + 1}번 광고 활성화</label>
+                        <div class="actions">
+                            <button type="button" disabled={!index} onclick={() => move(pool, index, -1)}>위로</button>
+                            <button type="button" disabled={index === pool.length - 1} onclick={() => move(pool, index, 1)}>아래로</button>
+                            <button type="button" onclick={() => pool.splice(index, 1)}>제거</button>
+                        </div>
+                    </div>
+                    <BannerEditor bind:banner={pool[index]} images={data.images} />
+                </div>
+            {/each}
         </section>
 
         <section id="release" class="panel stack">
@@ -178,6 +217,7 @@
         </section>
 
         <footer class="publish-bar">
+            <span class="muted">게시하면 홈·광고·APK가 함께 변경됩니다.</span>
             <button name="intent" value="draft" disabled={busy}>초안 저장</button>
             <button class="primary" name="intent" value="publish" disabled={busy}>앱에 게시</button>
         </footer>
@@ -189,8 +229,21 @@
     .shell { width: min(calc(100% - 2rem), 1010px); margin: 1.8rem auto 2rem; display: grid; gap: 1rem; }
     .heading, .subheading { display: flex; justify-content: space-between; align-items: center; gap: .8rem; flex-wrap: wrap; }
     .heading h1 { font-size: clamp(1.85rem, 5vw, 2.5rem); letter-spacing: -.065em; margin-bottom: .3rem; }
-    nav { display: flex; gap: 1rem; flex-wrap: wrap; }
-    nav a { text-decoration-thickness: 1px; text-underline-offset: .25rem; }
+    nav { display: grid; position: sticky; top: 0; z-index: 3; background: #101018; padding: .6rem 0; gap: .5rem; grid-template-columns: repeat(3, 1fr); }
+    nav a { display: flex; align-items: center; justify-content: space-between; border-radius: .8rem; background: #2b233c; padding: 1rem; text-decoration: none; color: #fff; font-weight: 700; gap: .4rem; }
+    nav a:hover { background: #43345d; }
+    nav b { color: #ffba8a; font-size: .9rem; }
+    section { scroll-margin-top: 6.5rem; }
+    section:target { border-color: var(--accent); }
+    .active { display: flex; align-items: center; gap: .75rem; }
+    .active input { width: 1.2rem; min-height: 1.2rem; height: 1.2rem; accent-color: #ff9950; }
+    .publish-bar span { margin-right: auto; align-self: center; }
+    .feedback { position: sticky; top: 5rem; z-index: 2; }
+    @media (max-width: 720px) {
+        nav a { flex-direction: column; padding: .6rem .15rem; font-size: .89rem; }
+        .publish-bar span { display: none; }
+        .publish-bar button { flex: 1; }
+    }
     h2 { letter-spacing: -.045em; font-size: 1.23rem; }
     h3 { font-size: 1rem; }
     .media { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: .85rem; align-items: end; }

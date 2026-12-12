@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { emptyDraft, type Ad, type Draft, type Publication, type Work } from '$lib/config';
+import { emptyDraft, languages, type Language, type Banner, type Ad, type Draft, type Publication, type Work } from '$lib/config';
 import { findRelease, knownImagePaths, objectIdPattern } from './assets';
 import { database } from './db';
 
@@ -46,6 +46,36 @@ function work(value: unknown): Work {
     };
 }
 
+function banner(value: unknown): Banner {
+    const raw = object(value);
+    const imagePath = artwork(raw.imagePath);
+    const caption = text(raw.caption, 80, '광고 문구');
+    const linkUrl = text(raw.linkUrl, 1024, '이동 주소');
+    if (!imagePath && !caption) throw new ValidationError('광고 이미지 또는 문구를 넣어주세요.');
+    if (linkUrl) {
+        const url = URL.parse(linkUrl);
+        if (!url || !linkUrl.startsWith('https://') || !url.hostname.includes('.') || /^(?:[0-9.]+)$/.test(url.hostname) ||
+            /\.(?:local|localhost|internal)$/.test(url.hostname) || url.username || url.password ||
+            /[\s\\]/.test(linkUrl) || url.port) throw new ValidationError('로그인 정보나 포트가 없는 HTTPS 주소를 입력해주세요.');
+    }
+    const translations: Banner['translations'] = {};
+    const variants = object(raw.translations ?? {});
+    for (const language of Object.keys(languages) as Language[]) {
+        if (variants[language] == null) continue;
+        const variant = object(variants[language]);
+        const imagePath = artwork(variant.imagePath);
+        const caption = text(variant.caption, 80, '언어별 광고 문구');
+        if (imagePath || caption) translations[language] = { imagePath, caption };
+    }
+    return { active: raw.active === true, imagePath, caption, linkUrl, translations };
+}
+
+function adImages(ad?: Ad) {
+    return [ad?.imagePath, ...(ad?.banners ?? []).flatMap((item) => [
+        item.imagePath, ...Object.values(item.translations).map((variant) => variant.imagePath)
+    ])];
+}
+
 export function parseDraft(value: unknown): Draft {
     const raw = object(value);
     const home = object(raw.home);
@@ -73,7 +103,10 @@ export function parseDraft(value: unknown): Draft {
             recommendations: array(home.recommendations, 20, '추천 작품').map(work),
             rows
         },
-        ad: { mode, imagePath: artwork(ad.imagePath) },
+        ad: {
+            mode, imagePath: artwork(ad.imagePath), selection: ad.selection === 'first' ? 'first' : 'random',
+            banners: array(ad.banners ?? [], 12, '광고').map(banner)
+        },
         releaseId
     };
 }
@@ -97,15 +130,23 @@ function homeImagePaths(home: Draft['home']) {
 
 function mediaPaths(publication: Publication) {
     return [...(publication.home ? homeImagePaths(publication.home) : []),
-        publication.playbackAd?.imagePath, publication.update?.apkPath].filter((path): path is string => !!path);
+        ...adImages(publication.playbackAd), publication.update?.apkPath].filter((path): path is string => !!path);
 }
 
 export async function saveWorkspace(draft: Draft, expected: number, publish: boolean) {
-    const paths = [...homeImagePaths(draft.home), draft.ad.imagePath].filter((path): path is string => !!path);
+    const paths = [...homeImagePaths(draft.home), ...adImages(draft.ad)].filter((path): path is string => !!path);
     if (!await knownImagePaths(paths)) throw new ValidationError('등록된 이미지를 다시 선택해주세요.');
     const update = draft.releaseId ? await findRelease(draft.releaseId) : null;
     if (draft.releaseId && !update) throw new ValidationError('등록된 APK를 다시 선택해주세요.');
-    const ad: Ad = draft.ad.mode === 'off' || !draft.ad.imagePath ? { mode: draft.ad.mode } : draft.ad;
+    const ad: Ad = { mode: draft.ad.mode };
+    if (ad.mode !== 'off') {
+        if (draft.ad.imagePath) ad.imagePath = draft.ad.imagePath;
+        const active = draft.ad.banners?.filter((item) => item.active);
+        if (active?.length) {
+            ad.selection = draft.ad.selection;
+            ad.banners = active;
+        }
+    }
     const publication: Publication = { schemaVersion: 1, playbackAd: ad };
     if (draft.home.featured || draft.home.rankings.length || draft.home.recommendations.length || draft.home.rows.length) publication.home = draft.home;
     if (update) {

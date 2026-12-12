@@ -4,6 +4,12 @@ export const languages = {
 export type Language = keyof typeof languages;
 
 type Copy = {
+    brand: string;
+    beta: string;
+    service: string;
+    privacy: string;
+    data: string;
+    permissions: string;
     language: string;
     title: string;
     headline: [string, string];
@@ -23,7 +29,13 @@ type Copy = {
 
 export const copy: Record<Language, Copy> = {
     ko: {
-        language: '언어 선택', title: 'Boda | Android APK 다운로드',
+        brand: "보다",
+        beta: "시험 버전",
+        service: "Boda는 온라인에 공개된 영상을 찾아 외부 플레이어로 재생합니다. 영상을 직접 저장하거나 제공하지 않습니다. 시험 운영 중이라 언제든 재생이 중단될 수 있습니다.",
+        privacy: "개인정보와 권한",
+        data: "가입이나 전화번호 입력 없이 이용합니다. Boda는 연락처·기기 식별자를 수집하지 않으며 북마크와 시청 기록은 기기에 저장합니다. 검색어는 외부 검색 사이트에 전달되고, 접속한 사이트에서 IP 주소 등을 처리할 수 있습니다.",
+        permissions: "검색과 재생에는 전화·연락처·위치 권한이 필요 없습니다. QR 스캔 시 카메라, 근처 기기로 전송 시 Wi-Fi, APK 업데이트 시 설치 허용을 사용합니다.",
+        language: '언어 선택', title: '보다 Boda | Android 시험판 다운로드',
         headline: ['보고 싶을 때,', '바로 보다.'],
         intro: '인기 순위에서 오늘 볼 작품을 고르고 원하는 회차를 재생하세요. 북마크와 시청기록은 내 기기에 남아 다음에 쉽게 찾을 수 있어요.',
         download: 'Android APK 다운로드', platform: 'Android 8.0 이상', guide: '설치 방법',
@@ -41,6 +53,12 @@ export const copy: Record<Language, Copy> = {
         support: 'Android 설치 도움말'
     },
     en: {
+        brand: "Boda",
+        beta: "Test release",
+        service: "Boda searches for publicly available videos and plays them through external players. We do not host videos. This is a test release and playback may stop at any time.",
+        privacy: "Privacy and permissions",
+        data: "No account or phone number is needed. Boda does not collect contacts or device IDs. Bookmarks and history stay on your device. Searches go to an external site. Sites you visit may process your IP address.",
+        permissions: "Search and playback need no phone, contacts or location permissions. Optional features use the camera for QR scans, Wi-Fi for transfers and installation permission for APK updates.",
         language: 'Choose language', title: 'Boda | Download the Android APK',
         headline: ['Pick a show.', 'Press play.'],
         intro: 'Browse the rankings and jump to the episode you want. Your bookmarks and watch history stay on this device, ready for next time.',
@@ -59,6 +77,12 @@ export const copy: Record<Language, Copy> = {
         support: 'Android installation help'
     },
     zh: {
+        brand: "Boda",
+        beta: "测试版",
+        service: "Boda 搜索网上公开的视频，并通过外部播放器播放。我们不存储或提供视频。测试期间，播放可能随时中断。",
+        privacy: "隐私和权限",
+        data: "无需注册或提供手机号码。Boda 不收集通讯录或设备标识符。收藏和观看记录保存在本机。搜索词会发送至外部网站，访问的网站可能会处理 IP 地址。",
+        permissions: "搜索和播放无需电话、通讯录或位置权限。扫码时使用相机，传输时使用 Wi-Fi，更新 APK 时需允许安装。",
         language: '选择语言', title: 'Boda | 下载 Android APK',
         headline: ['想看的好剧，', '一点就播。'],
         intro: '从热门排行中挑选影片，直接播放想看的剧集。收藏和观看历史保存在本机，方便下次继续观看。',
@@ -77,6 +101,12 @@ export const copy: Record<Language, Copy> = {
         support: 'Android 安装帮助'
     },
     ja: {
+        brand: "Boda",
+        beta: "試験版",
+        service: "Boda はネット上の公開動画を検索し、外部プレーヤーで再生します。動画の保存や配信は行いません。試験運用中のため、予告なく再生できなくなる場合があります。",
+        privacy: "プライバシーと権限",
+        data: "登録や電話番号の入力は不要です。Boda は連絡先や端末 ID を収集しません。ブックマークと再生履歴は端末に保存します。検索語は外部サイトに送信され、接続先が IP アドレスなどを処理する場合があります。",
+        permissions: "検索と再生に電話、連絡先、位置情報の権限は不要です。QR 読み取りにはカメラ、転送には Wi-Fi、APK 更新にはインストールの許可を使います。",
         language: '言語を選択', title: 'Boda | Android APK ダウンロード',
         headline: ['観たいときに、', 'すぐ再生。'],
         intro: '人気ランキングから作品を選び、好きなエピソードを再生。ブックマークと視聴履歴は端末に残るので、次もすぐに見つかります。',
@@ -95,6 +125,12 @@ export const copy: Record<Language, Copy> = {
         support: 'Android のヘルプ'
     },
     es: {
+        brand: "Boda",
+        beta: "Versión de prueba",
+        service: "Boda busca vídeos públicos en internet y los reproduce con reproductores externos. No aloja vídeos. La reproducción puede interrumpirse en cualquier momento durante las pruebas.",
+        privacy: "Privacidad y permisos",
+        data: "No necesitas registrarte ni dar tu número. Boda no recoge contactos ni identificadores del dispositivo. Los favoritos y el historial se guardan en tu dispositivo. Las búsquedas se envían a un sitio externo. Los sitios que visitas pueden procesar tu dirección IP.",
+        permissions: "Para buscar y ver vídeos no se pide acceso al teléfono, los contactos ni la ubicación. La cámara se usa para escanear códigos QR, el wifi para transferencias y el permiso de instalación para actualizar el APK.",
         language: 'Elegir idioma', title: 'Boda | Descargar el APK para Android',
         headline: ['Elige tu serie.', 'Dale al play.'],
         intro: 'Explora los títulos más populares y reproduce el episodio que quieras. Tus favoritos y el historial se guardan en este dispositivo para que puedas retomarlos.',

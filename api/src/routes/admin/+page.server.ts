@@ -42,8 +42,8 @@ export const actions: Actions = {
     image: async ({ locals, request }) => {
         requireAdmin(locals);
         const image = (await request.formData()).get('image');
-        if (!(image instanceof File) || image.size === 0 || image.size > 8 * 1024 * 1024) {
-            return fail(400, { message: '8MB 이하의 PNG, JPEG, WebP 이미지를 선택해주세요.' });
+        if (!(image instanceof File) || image.size === 0 || image.size > 4 * 1024 * 1024) {
+            return fail(400, { message: '4MB 이하의 PNG, JPEG, WebP 이미지를 선택해주세요.' });
         }
         try {
             const asset = await uploadImage(image);

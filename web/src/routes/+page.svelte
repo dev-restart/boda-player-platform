@@ -35,7 +35,7 @@
 
 <div class="page" lang={locale}>
     <header>
-        <div class="brand"><img src="/boda-tv.webp" width="44" height="44" alt="" />Boda</div>
+        <div class="brand"><img src="/boda-tv.webp" width="44" height="44" alt="" />{t.brand}</div>
         <label class="languages">
             <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
             <select aria-label={t.language} value={language} onchange={(event) => choose(event.currentTarget.value)}>
@@ -49,6 +49,7 @@
     <main>
         <section class="hero" aria-labelledby="headline">
             <div class="copy">
+                <span class="beta">{t.brand} · {t.beta}</span>
                 <h1 id="headline">{t.headline[0]}<br />{t.headline[1]}</h1>
                 <p class="intro">{t.intro}</p>
                 <div class="actions">
@@ -87,8 +88,20 @@
                 <details><summary>{t.help}</summary><p>{t.problems}</p></details>
             </div>
         </section>
+        <section class="notice" aria-labelledby="privacy">
+            <div class="service">
+                <img src="/boda-tv.webp" alt="" width="74" height="74" loading="lazy" />
+                <h3>{t.brand} · {t.beta}</h3>
+                <p>{t.service}</p>
+            </div>
+            <div>
+                <h2 id="privacy">{t.privacy}</h2>
+                <p>{t.data}</p>
+                <p>{t.permissions}</p>
+            </div>
+        </section>
     </main>
-    <footer><strong>Boda</strong><span>{t.platform}</span></footer>
+    <footer><strong>{t.brand}</strong><span>{t.platform}</span></footer>
 </div>
 
 <style>
@@ -109,6 +122,12 @@
     .hero { display: grid; grid-template-columns: 1.13fr 1fr; align-items: center; gap: 3%; padding: clamp(2.5rem, 5vw, 4.8rem) 0 clamp(4rem, 8vw, 7rem); }
     h1 { font-size: clamp(3.1rem, 6.45vw, 5.7rem); font-weight: 900; letter-spacing: -.071em; line-height: 1.08; text-wrap: balance; }
     h1:lang(ja), h1:lang(zh) { font-size: clamp(2.4rem, 5.4vw, 4.7rem); line-height: 1.17; }
+    .beta { display: inline-block; padding: .44rem .95rem; margin-bottom: 1rem; font-weight: 800; border-radius: 1rem; background: #ffcf91; color: #49133f; transform: rotate(-3deg); }
+    .notice { display: grid; gap: clamp(1.4rem, 5vw, 4rem); margin-top: 2rem; padding: clamp(1.5rem, 4vw, 3.4rem); grid-template-columns: .9fr 1.5fr; border-radius: 2rem; background: #321037; color: #fff7df; align-items: center; }
+    .notice img { transform: rotate(-10deg); }
+    .notice h2 { font-size: clamp(1.45rem, 3vw, 2.15rem); }
+    .notice p { color: #f3e6fb; font-size: .97rem; margin-top: .8rem; }
+    .service h3 { color: #ffbd83; }
     .intro { margin-block: 1.6rem 2rem; font-size: clamp(1.05rem, 1.5vw, 1.2rem); max-width: 26em; font-weight: 500; }
     .actions { gap: 1rem 1.45rem; flex-wrap: wrap; }
     a { color: inherit; font-weight: 700; text-underline-offset: .25em; text-decoration-thickness: .08em; }
@@ -156,6 +175,7 @@
         .download { font-size: 1rem; padding: 1rem 1.3rem; }
         .direct { margin: .6rem auto 0; }
         figure { width: min(85%, 350px); margin: auto; }
+        .notice { grid-template-columns: 1fr; border-radius: 1.35rem; margin-top: 1.2rem; }
         #install { grid-template-columns: 1fr; border-radius: 1.35rem; }
         .stub { border-right: 0; border-bottom: 2px dashed #d8a578; }
         .stub::before, .stub::after { top: auto; bottom: -1.05rem; right: -1rem; }

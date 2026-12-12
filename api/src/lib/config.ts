@@ -9,7 +9,16 @@ export type Work = {
 
 export type Row = { title: string; items: Work[] };
 export type Home = { featured: Work | null; rankings: Work[]; recommendationsTitle: string; recommendations: Work[]; rows: Row[] };
-export type Ad = { mode: 'off' | 'always' | 'cover_provider'; imagePath?: string };
+export const languages = { ko: '한국어', en: 'English', zh: '简体中文', ja: '日本語', es: 'Español' };
+export type Language = keyof typeof languages;
+export type Artwork = { imagePath: string; caption: string };
+export type Banner = Artwork & {
+    active: boolean; linkUrl: string; translations: Partial<Record<Language, Artwork>>;
+};
+export type Ad = {
+    mode: 'off' | 'always' | 'cover_provider'; imagePath?: string;
+    selection?: 'random' | 'first'; banners?: Banner[];
+};
 export type Update = {
     versionCode: number; versionName: string; apkPath: string; sha256: string; sizeBytes: number; notes?: string;
 };

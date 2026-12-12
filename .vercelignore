@@ -1,0 +1,14 @@
+android/
+**/.env
+**/.env.*
+**/.local/
+**/node_modules/
+**/.svelte-kit/
+**/build/
+**/dist/
+**/*.p12
+**/*.jks
+**/*.apk
+**/*.pass
+**/*.pem
+**/*.key

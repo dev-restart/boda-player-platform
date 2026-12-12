@@ -7,7 +7,7 @@ import { database } from './db';
 
 const bucketName = 'boda_media';
 export const objectIdPattern = /^[a-f0-9]{24}$/;
-const maxImageBytes = 8 * 1024 * 1024;
+const maxImageBytes = 4 * 1024 * 1024;
 type ReleaseMetadata = {
     kind: 'apk'; versionCode: number; versionName: string; sha256: string; signer: string; notes: string;
 };
@@ -25,7 +25,7 @@ function imageMime(bytes: Buffer): string | null {
 }
 
 export async function uploadImage(file: File): Promise<AssetOption> {
-    if (file.size <= 0 || file.size > maxImageBytes) throw new Error('8MB 이하 이미지를 선택해주세요.');
+    if (file.size <= 0 || file.size > maxImageBytes) throw new Error('4MB 이하 이미지를 선택해주세요.');
     const bytes = Buffer.from(await file.arrayBuffer());
     const mime = imageMime(bytes);
     if (!mime) throw new Error('PNG, JPEG, WebP 이미지를 선택해주세요.');
