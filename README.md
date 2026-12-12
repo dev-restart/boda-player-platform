@@ -55,7 +55,7 @@ Web과 Android 앱은 한국어, 영어, 중국어 간체, 일본어, 스페인�
 
 ## 운영 배포와 Android 연결
 
-[보다 다운로드 페이지](https://boda-player.vercel.app/)와 [공개 설정 API](https://boda-player.vercel.app/v1/app-config)는 Vercel 프로젝트 하나에서 서비스합니다. Vercel의 프로젝트 루트는 저장소 루트입니다. `vercel.json`이 `node api/scripts/build-vercel.mjs`를 실행해 정적 Web과 `adapter-vercel`의 서버 출력을 합칩니다. 로컬 API는 기존대로 `adapter-node`를 사용합니다.
+[보다 다운로드 페이지](https://boda-player.vercel.app/)와 [공개 설정 API](https://boda-player.vercel.app/v1/app-config)는 Vercel 프로젝트 하나에서 서비스합니다. Vercel의 Root Directory는 `api`로 지정하고 상위 워크스페이스 파일을 포함합니다. 이렇게 하면 Vercel이 `api/src` 하위 모듈을 별도 함수로 해석하지 않습니다. `api/vercel.json`이 `node scripts/build-vercel.mjs`를 실행해 정적 Web과 `adapter-vercel`의 서버 출력을 합칩니다. 로컬 API는 기존대로 `adapter-node`를 사용합니다.
 
 운영 환경에는 `MONGODB`, `BODA_MONGODB_DB`, `BODA_ADMIN_LOGIN`, `BODA_ADMIN_PASSWORD_HASH`, `ORIGIN`만 등록합니다. 로컬에는 동일한 값을 저장소 루트의 비공개 `.env`에 보관합니다. 개발용 `api/.env`와 분리하고, `.env`와 인증 파일은 Git에 추가하지 않습니다. 배포 서명 개인 키와 비밀번호는 Android 빌드 PC에서만 사용합니다.
 

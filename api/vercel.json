@@ -2,5 +2,5 @@
     "$schema": "https://openapi.vercel.sh/vercel.json",
     "framework": null,
     "installCommand": "pnpm install --frozen-lockfile --ignore-scripts",
-    "buildCommand": "node api/scripts/build-vercel.mjs"
+    "buildCommand": "node scripts/build-vercel.mjs"
 }
