@@ -8,7 +8,13 @@ export type Work = {
 };
 
 export type Row = { title: string; items: Work[] };
-export type Home = { featured: Work | null; rankings: Work[]; recommendationsTitle: string; recommendations: Work[]; rows: Row[] };
+export type Home = {
+    featured: Work | null;
+    featuredItems?: Work[];
+    featuredMode?: 'fixed' | 'ordered' | 'shuffle';
+    featuredAd?: Banner;
+    rankingPeriod?: 'manual'|'day'|'week';
+    rankings: Work[]; recommendationsTitle: string; recommendations: Work[]; rows: Row[] };
 export const languages = { ko: '한국어', en: 'English', zh: '简体中文', ja: '日本語', es: 'Español' };
 export type Language = keyof typeof languages;
 export type Artwork = { imagePath: string; caption: string };

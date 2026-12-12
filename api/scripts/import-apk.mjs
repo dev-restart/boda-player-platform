@@ -29,7 +29,8 @@ const versionCode = Number(infoLine[2]);
 const versionName = infoLine[3];
 if (!Number.isSafeInteger(versionCode) || versionCode <= 0) throw new Error('유효한 버전 코드가 필요합니다.');
 const certificate = execFileSync(join(buildTools, 'apksigner'), ['verify', '--print-certs', path], { encoding: 'utf8' });
-const fingerprints = [...certificate.matchAll(/^Signer #\d+ certificate SHA-256 digest: ([a-fA-F0-9]{64})$/gm)];
+// Build Tools 37 labels signatures by scheme ("V2 Signer:") instead of "Signer #1".
+const fingerprints = [...certificate.matchAll(/^(?:Signer #\d+|V[1-4](?:\.1)? Signer:) certificate SHA-256 digest: ([a-fA-F0-9]{64})$/gm)];
 if (fingerprints.length !== 1 || /CN=Android Debug(?:,|$)/im.test(certificate)) throw new Error('배포 서명으로 서명한 APK가 필요합니다.');
 const signer = fingerprints[0][1].toLowerCase();
 const expectedSigner = process.env.BODA_RELEASE_CERT_SHA256?.trim().toLowerCase();

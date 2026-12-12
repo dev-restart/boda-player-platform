@@ -1,3 +1,4 @@
+import { bestEffort, record } from '$lib/server/stats';
 import { error } from '@sveltejs/kit';
 import { fileResponse, objectIdPattern } from '$lib/server/assets';
 import { isPublishedMedia } from '$lib/server/publication';
@@ -12,6 +13,9 @@ export const GET: RequestHandler = async ({ params, request, setHeaders }) => {
         error(404, 'APK 파일이 없습니다.');
     }
     const result = await fileResponse(id, 'apk', request).catch(unavailable);
+    if (request.method === 'GET' && result?.status === 200) {
+        await bestEffort(record({ table:'hourly', key:'download', values:{downloads:1} }));
+    }
     return result ?? error(404, '등록된 APK가 없습니다.');
 };
 export const HEAD = GET;

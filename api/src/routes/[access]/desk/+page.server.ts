@@ -1,25 +1,30 @@
+import { importLocalApk, localImportEnabled } from '$lib/server/local-apk';
+import { sourceOrigin } from '$lib/server/catalog';
+import { rankedHome } from '$lib/server/stats';
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { adminCookie, logout } from '$lib/server/auth';
 import { listImages, listReleases, uploadImage } from '$lib/server/assets';
 import { parseDraft, readWorkspace, saveWorkspace, ValidationError } from '$lib/server/publication';
 
-function requireAdmin(locals: App.Locals) {
-    if (!locals.isAdmin) redirect(303, '/login');
+function requireAdmin(locals: App.Locals, access: string) {
+    if (!locals.isAdmin) redirect(303, `/${access}`);
 }
 
-export const load: PageServerLoad = async ({ locals }) => {
-    requireAdmin(locals);
+export const load: PageServerLoad = async ({ locals, params, url }) => {
+    requireAdmin(locals, params.access);
     try {
         const [workspace, images, releases] = await Promise.all([readWorkspace(), listImages(), listReleases()]);
-        return { draft: workspace.draft, draftVersion: workspace.draftVersion,
+        const home = workspace.published?.home;
+        if (workspace.published && home) workspace.published.home = await rankedHome(home).catch(() => home);
+        return { canImport: localImportEnabled(url), sourceOrigin, draft: workspace.draft, draftVersion: workspace.draftVersion, published: workspace.published,
             publishedAt: workspace.publishedAt?.toISOString() ?? null, images, releases };
     } catch { error(503, '운영 데이터를 불러올 수 없습니다. 잠시 후 다시 시도해주세요.'); }
 };
 
 export const actions: Actions = {
-    save: async ({ locals, request }) => {
-        requireAdmin(locals);
+    save: async ({ locals, request, params }) => {
+        requireAdmin(locals, params.access);
         const form = await request.formData();
         const raw = String(form.get('config') ?? '');
         const version = Number(form.get('draftVersion'));
@@ -39,15 +44,33 @@ export const actions: Actions = {
             return fail(503, { message: '편성을 저장할 수 없습니다. 잠시 후 다시 시도해주세요.' });
         }
     },
-    image: async ({ locals, request }) => {
-        requireAdmin(locals);
+    apk: async ({ locals, request, params, url }) => {
+        requireAdmin(locals, params.access);
+        if (!localImportEnabled(url)) error(404, '등록할 수 없습니다.');
+        const limit = 32 * 1024 * 1024;
+        if (Number(request.headers.get('content-length')) > limit + 65536) return fail(413, { message: '32 MB 이하의 APK를 선택하세요.' });
+        const form = await request.formData();
+        const file = form.get('apk');
+        const notes = String(form.get('notes') ?? '').trim();
+        if (!(file instanceof File) || !/\.apk$/i.test(file.name) || !file.size || file.size > limit || notes.length > 1000) {
+            return fail(400, { message: '32 MB 이하의 APK와 1,000자 이내의 업데이트 내용을 확인하세요.' });
+        }
+        try {
+            await importLocalApk(file, notes);
+            return { message: 'APK를 등록했습니다. 배포하려면 해당 버전을 선택하고 게시하세요.' };
+        } catch {
+            return fail(400, { message: '등록하지 못했습니다. Boda 배포 서명과 기존보다 높은 빌드 번호, Android SDK 설정을 확인하세요.' });
+        }
+    },
+    image: async ({ locals, request, params }) => {
+        requireAdmin(locals, params.access);
         const image = (await request.formData()).get('image');
         if (!(image instanceof File) || image.size === 0 || image.size > 4 * 1024 * 1024) {
             return fail(400, { message: '4MB 이하의 PNG, JPEG, WebP 이미지를 선택해주세요.' });
         }
         try {
             const asset = await uploadImage(image);
-            return { message: `이미지를 등록했습니다. ${asset.name}` };
+            return { message: `이미지를 등록했습니다. ${asset.name}`, asset };
         } catch (cause) {
             if (cause instanceof Error && cause.message === 'PNG, JPEG, WebP 이미지를 선택해주세요.') {
                 return fail(400, { message: cause.message });
@@ -55,10 +78,10 @@ export const actions: Actions = {
             return fail(503, { message: '이미지를 등록할 수 없습니다. 잠시 후 다시 시도해주세요.' });
         }
     },
-    logout: async ({ locals, cookies }) => {
-        requireAdmin(locals);
+    logout: async ({ locals, cookies, params }) => {
+        requireAdmin(locals, params.access);
         try { await logout(cookies.get(adminCookie)); }
         finally { cookies.delete(adminCookie, { path: '/' }); }
-        redirect(303, '/login');
+        redirect(303, `/${params.access}`);
     }
 };
