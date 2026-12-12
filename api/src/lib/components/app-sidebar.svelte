@@ -12,10 +12,13 @@
     import Package from '@lucide/svelte/icons/package';
     import ExternalLink from '@lucide/svelte/icons/external-link';
     import LogOut from '@lucide/svelte/icons/log-out';
+    import KeyRound from '@lucide/svelte/icons/key-round';
+    import PasswordDialog from '$lib/PasswordDialog.svelte';
     import { menu, type PageName } from '$lib/editor';
 
     let { active, navigate, dirty }: { active: PageName; navigate: (name: PageName) => void; dirty: boolean } = $props();
     const sidebar = Sidebar.useSidebar();
+    let passwordOpen = $state(false);
     const groups = [
         { label: '통계', items: [{ name:'dashboard', Icon:Chart }, { name:'audience', Icon:Users },
             { name:'viewing', Icon:Films }, { name:'campaigns', Icon:Click }, { name:'incidents', Icon:Alert }] },
@@ -67,6 +70,12 @@
                 </Sidebar.MenuButton>
             </Sidebar.MenuItem>
             <Sidebar.MenuItem>
+                <Sidebar.MenuButton class="h-10" tooltipContent="비밀번호 변경" aria-haspopup="dialog"
+                    onclick={() => { sidebar.setOpenMobile(false); passwordOpen = true; }}>
+                    <KeyRound /><span>비밀번호 변경</span>
+                </Sidebar.MenuButton>
+            </Sidebar.MenuItem>
+            <Sidebar.MenuItem>
                 <form method="POST" action="?/logout" onsubmit={(e) => { if (dirty && !confirm('저장하지 않은 변경사항이 있어요. 로그아웃할까요?')) e.preventDefault(); }}>
                     <Sidebar.MenuButton class="h-10" tooltipContent="로그아웃">
                         {#snippet child({ props })}
@@ -79,3 +88,7 @@
     </Sidebar.Footer>
     <Sidebar.Rail />
 </Sidebar.Root>
+
+{#if passwordOpen}
+    <PasswordDialog {dirty} close={() => passwordOpen = false} />
+{/if}

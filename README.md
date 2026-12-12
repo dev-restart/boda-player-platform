@@ -101,7 +101,11 @@ Vercel에서는 PC용 파일 등록 기능을 사용하지 않습니다. 아래 
 
 운영 환경에는 `MONGODB`, `BODA_MONGODB_DB`, `BODA_ADMIN_URL`, `BODA_ADMIN_LOGIN`, `BODA_ADMIN_PASSWORD_HASH`, `ORIGIN`을 등록합니다. 작품 서버 변경과 계획 점검에는 위의 두 환경변수를 사용합니다. `BODA_ADMIN_URL`은 접속할 HTTPS 출처 뒤에 슬래시와 `randomBytes(20).toString('hex')`로 생성한 40자 경로를 붙인 로그인 주소입니다. 값이 없거나 일치하지 않으면 관리 화면은 열리지 않습니다. 관리자 인증과 세션 검사는 별도로 적용됩니다.
 
-운영 접속 정보는 로컬 저장소 루트의 비공개 `.env`에서 확인합니다. `BODA_ADMIN_URL`로 접속해 `BODA_ADMIN_LOGIN`과 `BODA_ADMIN_PASSWORD`를 입력합니다. 비밀번호 원문은 로컬에만 보관합니다. 서버에는 검증용 `BODA_ADMIN_PASSWORD_HASH`만 전달합니다. 개발용 `api/.env`와 분리하고, `.env`와 인증 파일은 Git에 추가하지 않습니다. 배포 서명 개인 키와 비밀번호는 Android 빌드 PC에서만 사용합니다.
+운영 초기 접속 정보는 로컬 저장소 루트의 비공개 `.env`에서 확인합니다. `BODA_ADMIN_URL`로 접속해 `BODA_ADMIN_LOGIN`과 초기 비밀번호 `BODA_ADMIN_PASSWORD`를 입력합니다. 서버에는 검증용 `BODA_ADMIN_PASSWORD_HASH`만 전달합니다. 개발용 `api/.env`와 분리하고, `.env`와 인증 파일은 Git에 추가하지 않습니다. 배포 서명 개인 키와 비밀번호는 Android 빌드 PC에서만 사용합니다.
+
+관리자 메뉴 하단의 **비밀번호 변경**에서 현재 비밀번호와 새 비밀번호(15~64자)를 입력하고 한 번 더 확인합니다. 먼저 편집 중인 내용을 초안으로 저장하세요. 변경 즉시 해당 환경의 모든 관리자 세션이 만료됩니다. 새 비밀번호로 다시 로그인하세요.
+
+변경 후에는 MongoDB `boda_admin_credentials`에 저장한 scrypt 해시로만 인증합니다. 로컬(127.0.0.1, localhost, ::1)과 운영은 같은 DB를 쓰더라도 비밀번호가 독립적입니다. 관리 경로를 바꾸거나 재배포해도 설정은 유지됩니다. 로컬 `.env`, 초기 비밀번호 파일과 Vercel 환경변수는 자동으로 갱신되지 않습니다. 새 비밀번호는 별도로 안전하게 보관하세요.
 
 공개 설정 주소를 지정하지 않고 빌드한 APK는 내장 Boda 배너를 사용합니다. 이 경우 서버에서 변경한 홈 편성, 광고 설정, 업데이트 정보를 받을 수 없습니다. 최초 연결 시에는 APK를 같은 키로 다시 서명하고 버전 코드를 높여 직접 설치해야 합니다.
 

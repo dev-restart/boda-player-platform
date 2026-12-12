@@ -3,7 +3,7 @@ import { sourceOrigin } from '$lib/server/catalog';
 import { rankedHome } from '$lib/server/stats';
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { adminCookie, logout } from '$lib/server/auth';
+import { adminCookie, changePassword, logout } from '$lib/server/auth';
 import { listImages, listReleases, uploadImage } from '$lib/server/assets';
 import { parseDraft, readWorkspace, saveWorkspace, ValidationError } from '$lib/server/publication';
 
@@ -77,6 +77,25 @@ export const actions: Actions = {
             }
             return fail(503, { message: '이미지를 등록할 수 없습니다. 잠시 후 다시 시도해주세요.' });
         }
+    },
+    password: async ({ locals, cookies, params, request, getClientAddress }) => {
+        requireAdmin(locals, params.access);
+        const token = cookies.get(adminCookie);
+        if (!token) redirect(303, `/${params.access}`);
+        const fields = await request.formData();
+        const read = (name: string) => {
+            const value = fields.get(name);
+            return typeof value === 'string' ? value : '';
+        };
+        try {
+            const problem = await changePassword(token, read('currentPassword'), read('newPassword'),
+                read('confirmPassword'), getClientAddress());
+            if (problem) return fail(problem.status, { message: problem.message });
+        } catch {
+            return fail(503, { message: '비밀번호 변경 결과를 확인하지 못했습니다. 다시 로그인해 주세요.' });
+        }
+        cookies.delete(adminCookie, { path: '/' });
+        redirect(303, `/${params.access}?changed=1`);
     },
     logout: async ({ locals, cookies, params }) => {
         requireAdmin(locals, params.access);
