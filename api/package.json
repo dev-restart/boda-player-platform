@@ -1,0 +1,25 @@
+{
+  "name": "boda-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.12.0" },
+  "scripts": {
+    "dev": "vite dev --host 127.0.0.1 --port 4174",
+    "build": "vite build",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "start": "node --env-file-if-exists=.env build",
+    "release:import": "node --env-file-if-exists=.env scripts/import-apk.mjs"
+  },
+  "dependencies": { "mongodb": "7.5.0" },
+  "devDependencies": {
+    "@sveltejs/adapter-node": "5.5.8",
+    "@sveltejs/kit": "2.63.0",
+    "@sveltejs/vite-plugin-svelte": "7.1.2",
+    "@types/node": "26.1.1",
+    "svelte": "5.56.1",
+    "svelte-check": "4.6.0",
+    "typescript": "6.0.3",
+    "vite": "8.0.16"
+  }
+}
